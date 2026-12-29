@@ -5,7 +5,7 @@
 - [x] Private repository initialized.
 - [x] Source SRPM identity and SHA-256 recorded.
 - [x] Build inputs and safety boundaries documented.
-- [ ] Static GitHub Actions validation green.
+- [ ] Static GitHub Actions validation green (the current job is queued awaiting a matching self-hosted runner).
 
 ## Gate 1 — Builder readiness
 
@@ -25,8 +25,8 @@
 
 ## Gate 3 — Real hardened kernel
 
-- [ ] Capture full /boot/config for the running kernel and commit a reviewed copy.
-- [ ] Extract and inspect kernel.spec and Fedora/Asahi patch ordering.
+- [ ] Run scripts/capture-kernel-baseline.sh, review the full /boot/config capture and commit it.
+- [ ] Run scripts/inspect-srpm-local.sh and inspect kernel.spec and Fedora/Asahi patch ordering.
 - [ ] Compare complete base configuration with actual packaged config.
 - [ ] Select only supported hardening deltas; record rationale and expected trade-offs.
 - [ ] Build custom RPMs with unique release/package identity; verify modules and initramfs packaging.
