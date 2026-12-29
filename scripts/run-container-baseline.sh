@@ -14,7 +14,7 @@ BUILD_JOBS="${BUILD_JOBS:-1}"
 case "$RUN_BUILD" in YES|NO) ;; *) echo "RUN_BUILD must be YES or NO" >&2; exit 2;; esac
 [[ "$BUILD_JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "BUILD_JOBS must be a positive integer" >&2; exit 2; }
 
-"$ROOT/scripts/preflight-builder.sh"
+bash "$ROOT/scripts/preflight-builder.sh"
 mkdir -p "$BUILD_ROOT/logs"
 
 if ! podman --root "$PODMAN_ROOT" --runroot "$PODMAN_RUNROOT" image exists "$PODMAN_IMAGE"; then
