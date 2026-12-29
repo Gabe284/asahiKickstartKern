@@ -36,7 +36,7 @@ source manifests/source.env
 
 # Keep binary packages and private signing material out of Git history.
 if [[ -d .git ]]; then
-  if git ls-files | grep -E '(^|/)([^/]+\.(src\.)?rpm|[^/]+\.(pem|key,p12|pfx|gpg))$' >/dev/null; then
+  if git ls-files | grep -E '(^|/)([^/]+\.(src\.)?rpm|[^/]+\.(pem|key|p12|pfx|gpg))$' >/dev/null; then
     echo "Unexpected RPM or signing material tracked in Git" >&2
     exit 1
   fi
