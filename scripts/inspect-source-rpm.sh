@@ -31,9 +31,11 @@ actual_nevra="$(rpm -qp --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}' "$SRPM")"
 
 mkdir -p "$AUDIT_DIR"
 cd "$AUDIT_DIR"
-rm -f kernel.spec Patchlist.changelog kernel-aarch64-16k-fedora.config kernel.preprocessed.spec rpmspec-errors.txt
-rpm2cpio "$SRPM" | cpio -idm --quiet --no-absolute-filenames \
-  kernel.spec Patchlist.changelog kernel-aarch64-16k-fedora.config
+rm -f kernel.preprocessed.spec rpmspec-errors.txt
+# Extract the signed SRPM payload into the dedicated scratch volume. This is
+# about 163 MiB of source/config files; the kernel tarball remains compressed.
+# The RPM payload is not unpacked into a Linux source tree at this stage.
+rpm2cpio "$SRPM" | cpio -idmu --quiet --no-absolute-filenames
 
 [[ -s kernel.spec ]] || fail "kernel.spec missing from SRPM"
 [[ -s kernel-aarch64-16k-fedora.config ]] || fail "16 KB ARM64 Fedora config missing from SRPM"
