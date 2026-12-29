@@ -14,8 +14,8 @@ fail() { echo "LOCAL SOURCE INSPECTION FAILED: $*" >&2; exit 1; }
 
 [[ "$(uname -m)" == "aarch64" ]] || fail "run this on the Fedora Asahi AArch64 host"
 source /etc/os-release
-[[ "${ID:-}" == "fedora" && "${VERSION_ID:-}" == "44" ]] || \
-  fail "expected Fedora 44, found ${ID:-unknown} ${VERSION_ID:-unknown}"
+[[ "${VERSION_ID:-}" == "44" && ( "${ID:-}" == "fedora" || "${ID:-}" == "fedora-asahi-remix" ) ]] || \
+  fail "expected Fedora 44 or Fedora Asahi Remix 44, found ${ID:-unknown} ${VERSION_ID:-unknown}"
 [[ -s "$SRPM" ]] || fail "expected source RPM not found: $SRPM"
 
 for cmd in rpm rpmkeys rpm2cpio cpio sha256sum; do
