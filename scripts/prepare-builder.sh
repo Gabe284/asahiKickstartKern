@@ -27,7 +27,7 @@ fi
 echo "Installing DNF5/RPM build tooling..."
 sudo dnf5 install --assumeyes \
   dnf5-plugins rpm-build rpmdevtools cpio gcc make git findutils xz tar \
-  python3 util-linux coreutils gnupg2
+  python3 util-linux coreutils gnupg2 curl
 
 echo "Locating the GPG key configured for the exact @asahi/kernel repository..."
 repo_file="$(grep -RlF "[$COPR_REPO_ID]" /etc/yum.repos.d /etc/dnf/repos.d 2>/dev/null | head -n 1 || true)"
