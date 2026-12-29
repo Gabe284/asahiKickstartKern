@@ -9,6 +9,18 @@ The preferred first build is native AArch64 on the user's Fedora Asahi M1 Mac mi
 - Do not use the internal root filesystem as build storage.
 - Use a separate, verified SSD with ext4, XFS or Btrfs and at least 100 GB free. The observed 500 GB WD SSD is only a candidate until its identity, filesystem, UUID, SMART health and current contents are inspected.
 
+## 0. Audit the already-downloaded SRPM without the external SSD
+
+The user's 163 MiB SRPM is already at `~/asahi-kicksecure/source/`. The following inspection extracts only three small files and does not compile:
+
+    bash scripts/inspect-srpm-local.sh
+
+It writes `~/asahi-kicksecure/inspect-local/SOURCE-AUDIT.txt`. Capture the complete running host config separately:
+
+    bash scripts/capture-kernel-baseline.sh
+
+The config capture writes two small files into this repository's `configs/` directory and refuses to overwrite a previous capture. Review the result before committing it. These two steps can be done before the WD drive is ready.
+
 ## 1. Inspect the candidate SSD without writing
 
 Update the repository and run the read-only inspection helper:
