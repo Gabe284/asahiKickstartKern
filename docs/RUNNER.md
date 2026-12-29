@@ -94,11 +94,22 @@ The M1 profile compiles with one job. The build can be slow and may use substant
 
 RPM packages and logs stay on the scratch SSD under `artifacts/` and `logs/`. Nothing is installed, no boot entry is selected, and the original Fedora kernels remain untouched.
 
+## Persistent caches for repeat runs
+
+The self-hosted runner uses the scratch SSD as its cache store rather than GitHub-hosted cache storage:
+
+- Podman images and layers persist under `$BUILD_ROOT/podman-storage`.
+- DNF metadata and downloaded RPMs persist under `$BUILD_ROOT/dnf-cache` (`/work/dnf-cache` in the container); DNF is configured with `keepcache=True` and a six-hour metadata expiry.
+- The verified source RPM persists under `$BUILD_ROOT/source` and is rechecked by SHA-256, signature and NEVRA on every run.
+- The rpmbuild tree, logs and output artifacts remain under `$BUILD_ROOT`.
+
+This avoids repeatedly downloading the Fedora container and RPM dependencies. A compiler-object cache (ccache) is deliberately not enabled yet: it must be wired into the exact Fedora Asahi kernel.spec compiler invocations and validated against the build before it can be trusted. Do not add a generic GitHub `actions/cache` archive for multi-gigabyte compiler trees; the dedicated runner has persistent local storage.
+
 ## 7. Optional GitHub Actions runner
 
 A self-hosted runner is optional for the local build. To use the workflow, register a repository-level Linux ARM64 runner with the custom label `fedora-44-kernel-builder` and the standard labels `self-hosted`, `linux` and `ARM64`. The runner must execute as an unprivileged account that can use rootless Podman and write to the scratch build directory.
 
-The workflow routes jobs using all specified labels. GitHub documents that self-hosted jobs require a runner matching every label; jobs remain queued when no matching runner is online. Keep the runner dedicated to this private repository and do not allow untrusted pull requests to execute on it.
+The workflow routes jobs using all specified labels. GitHub documents that self-hosted jobs require a runner matching every label; jobs remain queued when no matching runner is online. Keep the runner dedicated to this repository and do not allow untrusted pull requests or fork code to execute on it. The repository is public; a self-hosted runner must only process trusted pushes to the protected main branch and deliberate maintainer dispatches.
 
 ## Remote builder profile
 
