@@ -7,7 +7,7 @@ source "$ROOT/manifests/source.env"
 
 BUILD_ROOT="${BUILD_ROOT:-/mnt/asahi-kicksecure-build}"
 SOURCE_DIR="$BUILD_ROOT/source"
-mkdir -p "$SOURCE_DIR"
+mkdir -p "$SOURCE_DIR" "$BUILD_ROOT/dnf-cache"
 
 fail() { echo "BUILDER PREPARATION FAILED: $*" >&2; exit 1; }
 
@@ -25,7 +25,7 @@ if ! dnf5 repolist --enabled | grep -Fq 'group_asahi:kernel'; then
 fi
 
 echo "Installing DNF5/RPM build tooling..."
-sudo dnf5 install --assumeyes \
+sudo dnf5 --setopt=cachedir="$BUILD_ROOT/dnf-cache" install --assumeyes \
   dnf5-plugins rpm-build rpmdevtools cpio gcc make git findutils xz tar \
   python3 util-linux coreutils gnupg2 curl
 
@@ -62,7 +62,7 @@ echo "Verified COPR key fingerprint: $actual_fingerprint"
 sudo rpmkeys --import "$key_file"
 
 echo "Downloading the pinned Fedora Asahi source RPM..."
-dnf5 download --source --destdir "$SOURCE_DIR" "$SOURCE_PACKAGE_SPEC"
+dnf5 --setopt=cachedir="$BUILD_ROOT/dnf-cache" download --source --destdir "$SOURCE_DIR" "$SOURCE_PACKAGE_SPEC"
 SRPM="$SOURCE_DIR/$SOURCE_RPM_FILENAME"
 [[ -s "$SRPM" ]] || fail "expected source RPM was not downloaded"
 
@@ -83,7 +83,7 @@ actual_nevra="$(rpm -qp --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}' "$SRPM")"
 [[ "$actual_nevra" == "$SOURCE_NEVRA" ]] || fail "source NEVRA mismatch: $actual_nevra"
 
 echo "Installing source RPM build dependencies. This is the only privileged build-preparation step."
-sudo dnf5 builddep --assumeyes "$SRPM"
+sudo dnf5 --setopt=cachedir="$BUILD_ROOT/dnf-cache" builddep --assumeyes "$SRPM"
 
 echo
 echo "BUILDER PREPARATION PASSED"
