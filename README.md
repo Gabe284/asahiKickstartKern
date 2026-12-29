@@ -1,8 +1,8 @@
 # Asahi Kicksecure Kernel
 
-Private project scaffold for a hardened Fedora Asahi kernel on Apple M1-class ARM64 systems.
+Private project to build and validate a hardened Fedora Asahi kernel for Apple M1-class ARM64 systems.
 
-> **Status: scaffold / baseline validation only.** This repository does not yet contain a reviewed hardening patch set, a complete captured running-kernel configuration, or a release-ready custom kernel. The first build workflow is deliberately manual and defaults to preflight-only. It can optionally rebuild the *unchanged* Fedora Asahi source RPM as a baseline reproducibility test. That baseline is not the hardened kernel.
+> **Status: scaffold and builder preparation.** No custom hardened kernel has been compiled or released. The current baseline job is explicitly an unchanged Fedora Asahi source RPM rebuild for packaging/toolchain validation. It is not a hardened release.
 
 ## Target platform
 
@@ -13,62 +13,50 @@ Private project scaffold for a hardened Fedora Asahi kernel on Apple M1-class AR
 - Source package: kernel-7.3.9-400.asahi.fc44.src.rpm
 - Expected source RPM SHA-256: e5e64c84c80ae0471ae43b6af22910e13e6c96df38832a97418e31b3895ac1b6
 
-The source RPM is intentionally not committed to Git. It is 163 MiB and is retrieved by the build runner from the configured Fedora Asahi COPR repository. The downloaded SRPM is checked against the recorded checksum and RPM signature before use.
+The source RPM is not committed to Git. The builder retrieves it from the enabled Fedora Asahi COPR and validates the hash and RPM signature before use.
 
 ## Safety boundaries
 
-- Never repartition, format, test-write, or repurpose the user's 1 TB SD-card backup device.
-- Do not resize the Apple container, Fedora partition, EFI partition, /boot, or RecoveryOS partition as part of this project.
-- Keep stock Fedora Asahi kernels installed and bootable.
-- Do not modify m1n1, U-Boot, GRUB, or the active boot entry as part of CI.
-- Do not force module signatures until the signing key, module trust chain, and out-of-tree module compatibility are reviewed.
-- Do not disable IPv6, WireGuard, BPF globally, user namespaces, container features, or Apple DART/IOMMU functionality merely to imitate a VM-oriented hardening profile.
-- Never publish or install a kernel RPM from an unreviewed pull request.
+- The user's 1 TB USB SD-card device is reserved exclusively for backups. Never format, repartition, write-test, mount as build storage or repurpose it.
+- Do not resize the Apple container, Fedora partition, EFI partition, /boot or RecoveryOS partition.
+- Keep Fedora's stock kernels installed and bootable.
+- Do not change m1n1, U-Boot, GRUB or the active boot entry in CI.
+- Do not force module signatures until the signing/trust chain and third-party module compatibility are reviewed.
+- Do not disable IPv6, WireGuard, SELinux, BPF globally, containers or Apple DART/IOMMU functionality merely to imitate a VM hardening profile.
+- Never install or publish an RPM from an unreviewed source or pull request.
 
 ## Repository layout
 
-- .github/workflows/: CI validation and manual ARM64 baseline build
+- .github/workflows/: self-hosted validation and manual ARM64 baseline build
 - configs/: captured baseline and reviewed hardening fragments
-- patches/: reviewed, documented patch series only
+- patches/: documented patch series only
 - manifests/: immutable source package identity and checksum
-- scripts/: source verification, runner preflight and build helpers
-- docs/: build, hardening, install and recovery procedures
+- scripts/: source verification, builder preparation and build helpers
+- docs/: build, hardening, runner, installation and recovery procedures
 
-## First-time setup
+## Builder setup
 
-This project is hosted in the private repository Gabe284/asahiKickstartKern.
+See docs/RUNNER.md. The dedicated Fedora 44 AArch64 runner needs at least 4 vCPUs, 14 GiB RAM and 100 GB free on a separate ext4/XFS/Btrfs scratch filesystem mounted at /mnt/asahi-kicksecure-build.
 
-1. Review docs/RUNNER.md before registering any self-hosted runner.
-2. Enable the Validate repository Actions workflow. It runs on ordinary GitHub-hosted Ubuntu and does not compile a kernel.
-3. Configure a disposable Fedora 44 AArch64 builder with the requirements in docs/RUNNER.md.
-4. Run ARM64 baseline build (manual) with confirm_baseline_build=false first. This performs preflight only.
-5. Only after preflight succeeds, manually dispatch it again with confirm_baseline_build=true to rebuild the unmodified SRPM. That test may consume substantial CPU, RAM, disk and package downloads.
+Run scripts/prepare-builder.sh manually as an administrator before registering the runner. It validates the pinned SRPM and installs its BuildRequires. The GitHub runner itself runs unprivileged and does not use passwordless sudo.
 
-## Source provenance
-
-See manifests/source.env and docs/SOURCE.md. The SHA-256 and RPM signing-key fingerprint were reported by the user's Fedora machine. The key fingerprint must still be compared against an independently obtained official COPR public key before a release is trusted.
+Both validation and baseline-build workflows target the dedicated self-hosted runner. The baseline build is manual-only. No pull-request workflow is allowed to execute on this self-hosted runner.
 
 ## Current hardening baseline
 
-The running kernel already reported these options enabled:
+The user's running kernel already reported these protections enabled:
 
-- CONFIG_ARM64_16K_PAGES
-- CONFIG_RANDOMIZE_BASE
-- CONFIG_STACKPROTECTOR_STRONG
-- CONFIG_BPF_UNPRIV_DEFAULT_OFF
-- CONFIG_MODULE_SIG and CONFIG_MODULE_SIG_ALL
-- CONFIG_SECURITY_SELINUX
-- CONFIG_INIT_ON_ALLOC_DEFAULT_ON
-- CONFIG_FORTIFY_SOURCE
-- CONFIG_HARDENED_USERCOPY
-- CONFIG_ARM64_PTR_AUTH and CONFIG_ARM64_PTR_AUTH_KERNEL
-- CONFIG_STRICT_KERNEL_RWX and CONFIG_STRICT_MODULE_RWX
-- CONFIG_SLAB_FREELIST_RANDOM and CONFIG_SLAB_FREELIST_HARDENED
+- CONFIG_ARM64_16K_PAGES, CONFIG_RANDOMIZE_BASE, CONFIG_STACKPROTECTOR_STRONG
+- CONFIG_BPF_UNPRIV_DEFAULT_OFF, CONFIG_MODULE_SIG, CONFIG_MODULE_SIG_ALL
+- CONFIG_SECURITY_SELINUX, CONFIG_INIT_ON_ALLOC_DEFAULT_ON, CONFIG_FORTIFY_SOURCE
+- CONFIG_HARDENED_USERCOPY, CONFIG_ARM64_PTR_AUTH, CONFIG_ARM64_PTR_AUTH_KERNEL
+- CONFIG_STRICT_KERNEL_RWX, CONFIG_STRICT_MODULE_RWX
+- CONFIG_SLAB_FREELIST_RANDOM, CONFIG_SLAB_FREELIST_HARDENED
 - CONFIG_SECURITY_YAMA, CONFIG_SECURITY_LOCKDOWN_LSM, CONFIG_SECURITY_LANDLOCK
-- CONFIG_DEBUG_WX and CONFIG_KFENCE
+- CONFIG_DEBUG_WX, CONFIG_KFENCE
 
-This list is an observation, not a full .config. The actual /boot/config-$(uname -r) must be captured into configs/ and reviewed before any hardening delta is chosen. CONFIG_MODULE_SIG_ALL=y does not, by itself, mean signature enforcement is enabled at module-load time. Kernel Lockdown was compiled in, but the reported runtime mode was none.
+This is an observed subset, not a complete .config. Capture and review the exact installed config before proposing changes. CONFIG_MODULE_SIG_ALL=y does not itself enforce signatures at load time. Lockdown support was compiled in, but the reported active mode was none.
 
 ## Licensing
 
-The upstream Linux kernel is GPL-2.0-only. Fedora packaging, Asahi patches, third-party patches, scripts and documentation may have distinct licensing terms. Add per-file or directory licensing notices only after reviewing the provenance of material copied into this repository. Do not imply that all upstream kernel source is relicensed by this project.
+Linux kernel source is GPL-2.0-only. Fedora packaging, Asahi patches, third-party patches and scripts may carry separate licensing terms. Review provenance before copying material and add accurate notices; do not imply that all upstream source has been relicensed by this project.

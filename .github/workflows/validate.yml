@@ -3,7 +3,6 @@ name: Validate repository
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -16,7 +15,7 @@ concurrency:
 jobs:
   validate:
     name: Static repository validation
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, ARM64, fedora-44-kernel-builder]
     timeout-minutes: 10
     steps:
       - name: Check out repository
