@@ -27,6 +27,6 @@ if [[ "$RUN_BUILD" == "YES" ]]; then
   echo "WARNING: this compiles an unchanged Fedora Asahi baseline, not the hardened kernel."
 fi
 
-"$ROOT/scripts/preflight-builder.sh"
-"$ROOT/scripts/stage-local-srpm.sh"
-"$ROOT/scripts/run-container-baseline.sh"
+bash "$ROOT/scripts/preflight-builder.sh"
+bash "$ROOT/scripts/stage-local-srpm.sh"
+bash "$ROOT/scripts/run-container-baseline.sh"
