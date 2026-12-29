@@ -55,6 +55,8 @@ Clone this repository and run the one-time preparation script as an ordinary use
     cd asahiKickstartKern
     bash scripts/prepare-builder.sh
 
+The manual source-audit step runs before any baseline compilation in the workflow. It extracts only the spec, patch changelog and 16 KB configuration from the verified SRPM. Review the generated SOURCE-AUDIT.txt and preprocessed spec before enabling the baseline compilation.
+
 This manual setup uses sudo for package installation, RPM key import and BuildRequires. The GitHub Actions runner itself runs unprivileged and does not have passwordless sudo.
 
 ## Register the self-hosted runner
