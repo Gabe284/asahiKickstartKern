@@ -9,8 +9,8 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
   exit 1
 }
 source /etc/os-release
-[[ "${ID:-}" == "fedora" && "${VERSION_ID:-}" == "44" ]] || {
-  echo "Expected Fedora 44; found ${ID:-unknown} ${VERSION_ID:-unknown}" >&2
+[[ "${VERSION_ID:-}" == "44" && ( "${ID:-}" == "fedora" || "${ID:-}" == "fedora-asahi-remix" ) ]] || {
+  echo "Expected Fedora 44 or Fedora Asahi Remix 44; found ${ID:-unknown} ${VERSION_ID:-unknown}"
   exit 1
 }
 
