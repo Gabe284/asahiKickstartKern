@@ -12,7 +12,7 @@ The latest validation run is still queued, with no runner job logs or steps. The
 
 Both validation and build workflows now target the dedicated self-hosted Fedora 44 ARM64 runner. This avoids private GitHub-hosted runner compute usage and keeps build execution on a controlled machine.
 
-The validation workflow intentionally does not run on pull requests because the self-hosted runner must never execute untrusted fork code. It runs only on pushes to main and manual dispatches. Repository Actions permissions are read-only.
+The validation workflow intentionally does not run on pull requests because the self-hosted runner must never execute untrusted fork code. It runs only on pushes to main and manual dispatches. Repository Actions permissions are read-only. The repository is now public: keep the runner dedicated, never enable pull-request execution on it, and restrict main-branch writes/dispatch rights to trusted maintainers.
 
 ## Diagnostic steps if a runner job does not start
 
@@ -24,3 +24,7 @@ The validation workflow intentionally does not run on pull requests because the 
 6. Re-run validation after resolving the startup issue.
 
 GitHub documentation: https://docs.github.com/en/actions/how-tos/troubleshoot-workflows
+
+## Persistent build caches
+
+The baseline container keeps Podman layers, DNF metadata and downloaded RPMs, and the pinned source RPM on the dedicated scratch filesystem between runs. DNF now uses `keepcache=True` with a six-hour metadata expiry. Compiler-object caching is deferred until it is proven compatible with the exact Fedora Asahi kernel.spec build commands; a large remote Actions cache is not used for this persistent self-hosted runner.
