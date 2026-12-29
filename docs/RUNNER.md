@@ -49,14 +49,17 @@ Leave GPG checking enabled. The builder preparation script locates the gpgkey co
 
 Do not guess a block-device path or format a disk. Run `bash scripts/inspect-storage-readonly.sh` to inventory `/dev/sda` and `/dev/sdb` without writing to them. Verify any dedicated scratch SSD by model, serial, filesystem UUID, mountpoint and health before preparing it. `/dev/sdb` is the 1 TB backup-only card and is excluded regardless of its free space.
 
-Create or select a dedicated unprivileged OS account (for example, ghrunner), and use that SAME account for both preparation and the GitHub Actions runner service. Do not run preparation as admin and then run Actions as a different user, or the build filesystem may have incorrect ownership.
+Create a dedicated unprivileged OS account for the Actions runner. It must NOT be a member of wheel and must NOT have sudo rights:
 
     sudo useradd --create-home --shell /bin/bash ghrunner
-    sudo install -d -o ghrunner -g ghrunner /mnt/asahi-kicksecure-build
-    sudo -iu ghrunner
+
+Check out this private repository as your normal administrative account, then run the preparation script from that checkout:
+
     git clone https://github.com/Gabe284/asahiKickstartKern.git
     cd asahiKickstartKern
-    bash scripts/prepare-builder.sh
+    BUILD_USER=ghrunner bash scripts/prepare-builder.sh
+
+The script uses your administrator's sudo rights only for system package/key preparation. It then assigns the dedicated build mount root, source RPM directory and DNF cache to ghrunner. It does not recursively change ownership of unrelated files on the build volume. The GitHub Actions service runs as ghrunner without sudo rights.
 
 The scratch filesystem must already be mounted at /mnt/asahi-kicksecure-build before running this. The script uses that volume for DNF cache and source RPM files, but Fedora BuildRequires still install into the operating system. Review the DNF transaction and ensure the builder's OS root has sufficient free space before accepting dependency installation.
 
