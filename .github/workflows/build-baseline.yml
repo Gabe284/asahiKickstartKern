@@ -60,6 +60,7 @@ jobs:
             /mnt/asahi-kicksecure-build/source-audit/SOURCE-AUDIT.txt
             /mnt/asahi-kicksecure-build/source-audit/SOURCE-AUDIT-SHA256SUMS
             /mnt/asahi-kicksecure-build/source-audit/kernel.preprocessed.spec
+            /mnt/asahi-kicksecure-build/source-audit/rpmspec-errors.txt
           if-no-files-found: error
           retention-days: 14
       - name: Rebuild unchanged Fedora Asahi SRPM
