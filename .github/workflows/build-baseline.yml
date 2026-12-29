@@ -53,7 +53,7 @@ jobs:
         run: bash scripts/inspect-source-rpm.sh
       - name: Upload source audit report
         if: ${{ inputs.run_source_audit }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: asahi-7.3.9-400-source-audit
           path: |
@@ -70,7 +70,7 @@ jobs:
         run: bash scripts/build-baseline.sh
       - name: Upload small baseline report (RPMs stay on builder)
         if: ${{ inputs.run_build }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: asahi-7.3.9-400-baseline-report
           path: |
