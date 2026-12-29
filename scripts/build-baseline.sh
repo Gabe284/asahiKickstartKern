@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/manifests/source.env"
 
 [[ "${CONFIRM_BASELINE_BUILD:-}" == "YES" ]] || {
-  echo "Refusing to build. Set CONFIRM_BASELINE_BUILD=YES to opt into the unchanged baseline build." >&2
+  echo "Refusing to build. Set CONFIRM_BASELINE_BUILD=YES to opt into the unchanged baseline rebuild." >&2
   exit 2
 }
 
-BUILD_ROOT="${BUILD_ROOT:-${RUNNER_TEMP:-/var/tmp}/asahi-kicksecure}"
+BUILD_ROOT="${BUILD_ROOT:-/mnt/asahi-kicksecure-build}"
 SOURCE_DIR="$BUILD_ROOT/source"
 TOPDIR="$BUILD_ROOT/rpmbuild"
 OUTPUT_DIR="$BUILD_ROOT/artifacts"
-mkdir -p "$SOURCE_DIR" "$TOPDIR" "$OUTPUT_DIR"
 
 "$ROOT/scripts/preflight-builder.sh"
+mkdir -p "$SOURCE_DIR" "$TOPDIR/BUILD" "$TOPDIR/BUILDROOT" "$TOPDIR/RPMS" \
+  "$TOPDIR/SOURCES" "$TOPDIR/SPECS" "$TOPDIR/SRPMS" "$OUTPUT_DIR"
 
-sudo dnf5 download --source --destdir "$SOURCE_DIR" "$SOURCE_PACKAGE_SPEC"
+dnf5 download --source --destdir "$SOURCE_DIR" "$SOURCE_PACKAGE_SPEC"
 SRPM="$SOURCE_DIR/$SOURCE_RPM_FILENAME"
 [[ -s "$SRPM" ]] || { echo "Expected SRPM not found: $SRPM" >&2; exit 1; }
 
@@ -33,7 +34,7 @@ signature_output="$(rpmkeys --checksig --verbose "$SRPM" 2>&1)" || {
 }
 printf '%s\n' "$signature_output"
 printf '%s\n' "$signature_output" | grep -Fqi "$RPM_SIGNING_KEY_FINGERPRINT" || {
-  echo "Expected signing-key fingerprint was not shown by rpmkeys. Stop for independent key verification." >&2
+  echo "Expected signing-key fingerprint was not shown. Stop for independent key verification." >&2
   exit 1
 }
 
@@ -43,12 +44,11 @@ actual_nevra="$(rpm -qp --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}' "$SRPM")"
   exit 1
 }
 
-# This rebuild is intentionally unmodified. It validates packaging/toolchain only.
-sudo dnf5 builddep --assumeyes "$SRPM"
-mkdir -p "$TOPDIR/BUILD" "$TOPDIR/BUILDROOT" "$TOPDIR/RPMS" "$TOPDIR/SOURCES" "$TOPDIR/SPECS" "$TOPDIR/SRPMS"
-
+# This is an unchanged baseline package rebuild, NOT a hardened kernel build.
+# Build dependencies must have been prepared manually with scripts/prepare-builder.sh.
 set -o pipefail
-rpmbuild --rebuild --target aarch64 --define "_topdir $TOPDIR" "$SRPM" 2>&1 | tee "$BUILD_ROOT/baseline-rpmbuild.log"
+rpmbuild --rebuild --target aarch64 --define "_topdir $TOPDIR" "$SRPM" \
+  2>&1 | tee "$BUILD_ROOT/baseline-rpmbuild.log"
 
 find "$TOPDIR/RPMS" -type f -name '*.rpm' -exec cp -t "$OUTPUT_DIR" {} +
 compgen -G "$OUTPUT_DIR/*.rpm" >/dev/null || {

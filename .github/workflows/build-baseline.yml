@@ -1,10 +1,10 @@
-name: ARM64 baseline build (manual)
+name: ARM64 baseline build
 
 on:
   workflow_dispatch:
     inputs:
-      confirm_baseline_build:
-        description: "Build the unchanged Fedora Asahi SRPM (not hardened; consumes substantial resources)"
+      run_build:
+        description: "Build the unchanged Fedora Asahi baseline SRPM (not hardened)"
         required: true
         type: boolean
         default: false
@@ -18,25 +18,26 @@ concurrency:
 
 jobs:
   baseline:
-    name: Fedora 44 AArch64 source and build
-    runs-on: [self-hosted, Linux, ARM64, fedora-44-kernel-builder]
+    name: Fedora 44 AArch64 baseline
+    runs-on: [self-hosted, linux, ARM64, fedora-44-kernel-builder]
     timeout-minutes: 360
     env:
-      BUILD_ROOT: ${{ runner.temp }}/asahi-kicksecure
-      CONFIRM_BASELINE_BUILD: ${{ inputs.confirm_baseline_build && 'YES' || 'NO' }}
+      BUILD_ROOT: /mnt/asahi-kicksecure-build
     steps:
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Check runner resources and prerequisites
         run: bash scripts/preflight-builder.sh
-      - name: Build unchanged baseline SRPM
-        if: ${{ inputs.confirm_baseline_build }}
+      - name: Rebuild unchanged Fedora Asahi SRPM
+        if: ${{ inputs.run_build }}
+        env:
+          CONFIRM_BASELINE_BUILD: YES
         run: bash scripts/build-baseline.sh
       - name: Upload baseline RPMs (not a hardened release)
-        if: ${{ inputs.confirm_baseline_build }}
+        if: ${{ inputs.run_build }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: asahi-7.3.9-400-baseline-rpms
-          path: ${{ runner.temp }}/asahi-kicksecure/artifacts/*
+          path: /mnt/asahi-kicksecure-build/artifacts/*
           if-no-files-found: error
           retention-days: 14

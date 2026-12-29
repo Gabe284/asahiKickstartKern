@@ -1,37 +1,62 @@
-# ARM64 builder requirements
+# ARM64 Fedora builder and GitHub Actions runner
 
-The kernel build must not run on the user's M1 Mac mini's internal filesystem: it has limited free space. The 1 TB SD-card device is reserved exclusively for backups and must never be formatted, repartitioned, write-tested, mounted as build storage, or used for source/build output.
+This workflow builds only on a dedicated Fedora 44 AArch64 machine. GitHub-hosted standard private ARM64 runners are insufficient for this baseline kernel build: GitHub lists 2 CPUs, 8 GB RAM and 14 GB SSD for standard ARM64 runners. The target kernel build needs materially more scratch space.
 
-## Required runner
+## Hardware and filesystem
 
-Register a disposable or dedicated Fedora 44 AArch64 Linux runner with these GitHub labels:
+Minimum enforced by preflight:
 
-- self-hosted
-- Linux
-- ARM64
-- fedora-44-kernel-builder
-
-Minimum recommended resources for the baseline RPM build:
-
+- Fedora 44, AArch64;
 - 4 or more vCPUs;
-- at least 14 GiB available RAM (16 GiB class machine);
-- at least 100 GB free build filesystem space; 150 GB total SSD is a practical target;
-- working Fedora 44 repositories and the @asahi/kernel COPR repo;
-- dnf5, dnf5-plugins (including download and builddep), rpm-build, rpmdevtools, rpmdev-setuptree, rpmkeys, cpio, gcc, make, git, python3, and sudo;
-- non-interactive sudo for DNF build dependency installation;
-- runner workspace located on the large scratch filesystem.
+- at least 14 GiB RAM;
+- at least 100,000,000,000 bytes free;
+- a separate filesystem mounted exactly at /mnt/asahi-kicksecure-build;
+- filesystem type ext4, XFS or Btrfs.
 
-The preflight script enforces Fedora 44, AArch64, at least 4 CPUs, at least 14 GiB RAM, and at least 100 GB free in RUNNER_TEMP (or BUILD_ROOT).
+A 150 GB scratch volume is recommended. Put the runner's source/RPM work tree on this filesystem. Do not use the user's M1 internal root partition for the full build.
 
-## GitHub-hosted runners
+**Backup storage exclusion:** the user's 1 TB USB SD-card device is exclusively for backups. Never format, repartition, write-test, mount as build storage, or otherwise repurpose it. The user's internal Apple container, EFI, /boot and RecoveryOS partitions are also out of scope.
 
-Do not use the standard private-repository ubuntu-24.04-arm runner for a full kernel build: GitHub documents it as a 2-vCPU, 8-GB-RAM, 14-GB-SSD machine. GitHub larger runners can provide 4 vCPUs, 16 GB RAM and 150 GB SSD, but larger runners require eligible GitHub Team / Enterprise Cloud plans. If using a configured larger runner rather than a self-hosted Fedora builder, adapt the workflow deliberately; this scaffold's build script currently expects Fedora 44 and the Asahi COPR repository.
+## Configure Fedora 44
 
-## Isolation and trust
+Enable the official Asahi kernel COPR using DNF5:
 
-- Use an ephemeral VM or disposable runner image where possible.
-- Do not store signing private keys or long-lived PATs on the runner.
-- Do not make the runner available to untrusted pull-request workflows.
-- The baseline build workflow is workflow_dispatch only; it is not triggered by pushes or pull requests.
-- Limit repository Actions permissions to read-only.
-- Review runner logs before retaining or reusing the machine.
+    sudo dnf5 install --assumeyes dnf5-plugins
+    sudo dnf5 copr enable @asahi/kernel
+
+Ensure GPG checking remains enabled for the COPR repository. Do not bypass a signature or checksum failure.
+
+Mount a separately provisioned build disk at /mnt/asahi-kicksecure-build and assign it to the account that will run preparation and build jobs. Do not guess a block-device path; verify the dedicated volume by model, serial, and filesystem UUID before creating or mounting a filesystem.
+
+Clone this repository and run the one-time preparation script as an ordinary user:
+
+    git clone https://github.com/Gabe284/asahiKickstartKern.git
+    cd asahiKickstartKern
+    bash scripts/prepare-builder.sh
+
+The script downloads the pinned SRPM, checks its SHA-256 and RPM signature/fingerprint, and installs its RPM BuildRequires using sudo. This is a manual setup task, not a workflow step. If the signature fingerprint is unexpected, stop and independently verify the COPR key. Never disable GPG checks.
+
+## Register the self-hosted runner
+
+Use a dedicated, unprivileged OS account (for example, ghrunner). Do not run the GitHub Actions runner as root.
+
+1. In this private repository, open Settings → Actions → Runners → New self-hosted runner.
+2. Select Linux and ARM64. GitHub will show commands for the current runner release and a short-lived registration token. Use those current commands; never commit or share the token.
+3. Register the runner to this repository with the custom label fedora-44-kernel-builder. The workflow also requires the standard labels self-hosted, linux and ARM64.
+4. Set the runner work directory to a location on the dedicated scratch disk if practical.
+5. Configure and start the runner as a systemd service using the runner's generated svc.sh instructions. GitHub documents svc.sh install/start for Linux systemd hosts.
+
+The runner is dedicated to this private repository. Do not use it for untrusted pull-request jobs or unrelated workloads. The build workflow is manual-only and no secrets are required.
+
+## Validate, then build
+
+Open Actions → ARM64 baseline build → Run workflow.
+
+- First run: leave run_build unchecked. The job should pass preflight only.
+- Second run: select run_build only after preflight is green and the builder dependencies have been installed. This compiles the unchanged Fedora Asahi SRPM and uploads a short-lived artifact.
+
+This baseline build is not hardened and must not be installed as the finished project kernel. It is a reproducibility/packaging milestone.
+
+## Why not the M1 Mac mini as the runner?
+
+The target Mac has 8 GB RAM and only a small amount of free internal storage. The 1 TB removable SD card is reserved for backups. It therefore does not meet the preflight requirements and must not be made to run this build.
