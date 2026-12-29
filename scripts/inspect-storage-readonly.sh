@@ -6,7 +6,7 @@ set -u
 echo "========== STORAGE INVENTORY (READ ONLY) =========="
 lsblk -e7 -o NAME,PATH,TYPE,SIZE,MODEL,SERIAL,TRAN,FSTYPE,LABEL,UUID,MOUNTPOINTS
 
-for disk in /dev/sda /dev/sdb; do
+for disk in /dev/sda; do
   [[ -b "$disk" ]] || continue
   echo
   echo "========== DEVICE: $disk =========="
@@ -34,4 +34,4 @@ sudo dmesg -T 2>/dev/null | \
 echo
 echo "READ-ONLY INSPECTION COMPLETE."
 echo "No filesystem check, mount, write test, formatting, partitioning or device modification was performed."
-echo "The 1 TB USB SD-card device is backup-only and must not be repurposed."
+echo "The 1 TB USB SD-card device (/dev/sdb) is backup-only; this script did not query it."
