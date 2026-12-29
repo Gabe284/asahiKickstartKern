@@ -47,7 +47,7 @@ Enable the official Asahi kernel COPR using DNF5:
 
 Leave GPG checking enabled. The builder preparation script locates the gpgkey configured for the exact COPR repo, verifies its fingerprint against the pinned expected fingerprint, imports that public key, downloads the source RPM, verifies SHA-256/signature/NEVRA and installs the source RPM BuildRequires.
 
-Do not guess a block-device path or format a disk. Verify any dedicated scratch SSD by model, serial, filesystem UUID, mountpoint and health before preparing it.
+Do not guess a block-device path or format a disk. Run `bash scripts/inspect-storage-readonly.sh` to inventory `/dev/sda` and `/dev/sdb` without writing to them. Verify any dedicated scratch SSD by model, serial, filesystem UUID, mountpoint and health before preparing it. `/dev/sdb` is the 1 TB backup-only card and is excluded regardless of its free space.
 
 Create or select a dedicated unprivileged OS account (for example, ghrunner), and use that SAME account for both preparation and the GitHub Actions runner service. Do not run preparation as admin and then run Actions as a different user, or the build filesystem may have incorrect ownership.
 
