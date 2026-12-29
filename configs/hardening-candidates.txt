@@ -1,0 +1,66 @@
+# Kicksecure/Linux hardening candidates for the Fedora Asahi ARM64 host.
+#
+# This is a REVIEW LIST, not a mergeable config fragment. Do not feed it directly
+# to merge_config.sh. Each option must first be checked against the exact 7.3.9
+# Asahi config, Kconfig dependencies, M1 hardware and Fedora runtime integration.
+#
+# Already reported enabled on the host:
+# CONFIG_RANDOMIZE_BASE
+# CONFIG_STACKPROTECTOR_STRONG
+# CONFIG_BPF_UNPRIV_DEFAULT_OFF
+# CONFIG_MODULE_SIG
+# CONFIG_MODULE_SIG_ALL
+# CONFIG_SECURITY_SELINUX
+# CONFIG_INIT_ON_ALLOC_DEFAULT_ON
+# CONFIG_FORTIFY_SOURCE
+# CONFIG_HARDENED_USERCOPY
+# CONFIG_ARM64_PTR_AUTH
+# CONFIG_ARM64_PTR_AUTH_KERNEL
+# CONFIG_STRICT_KERNEL_RWX
+# CONFIG_STRICT_MODULE_RWX
+# CONFIG_SLAB_FREELIST_RANDOM
+# CONFIG_SLAB_FREELIST_HARDENED
+# CONFIG_SECURITY_YAMA
+# CONFIG_SECURITY_LOCKDOWN_LSM
+# CONFIG_SECURITY_LANDLOCK
+# CONFIG_DEBUG_WX
+# CONFIG_KFENCE
+#
+# Candidate 1: initialize freed heap/page memory to reduce stale-data lifetime.
+# CONFIG_INIT_ON_FREE_DEFAULT_ON
+# Caveat: runtime/performance and allocator behavior must be measured.
+#
+# Candidate 2: initialize stack variables on function entry.
+# CONFIG_INIT_STACK_ALL_ZERO
+# Caveat: compiler support, architecture support and performance must be tested.
+#
+# Candidate 3: erase kernel stack contents after syscall completion.
+# CONFIG_KSTACK_ERASE
+# Caveat: verify availability in this exact kernel and measure syscall overhead.
+#
+# Candidate 4: hardened linked-list integrity checks.
+# CONFIG_LIST_HARDENED
+# Caveat: check availability and the exact default/dependency in this kernel.
+#
+# Candidate 5: restrict kernel dmesg access, perf_event_open and TIOCSTI.
+# CONFIG_SECURITY_DMESG_RESTRICT
+# CONFIG_SECURITY_PERF_EVENTS_RESTRICT
+# CONFIG_SECURITY_TIOCSTI_RESTRICT
+# Caveat: test Suricata, perf, troubleshooting, terminal multiplexers and diagnostics.
+#
+# Candidate 6: restrict module loading to trusted signatures.
+# CONFIG_MODULE_SIG_FORCE
+# Caveat: NOT approved. Requires a tested signing/enrollment strategy for the
+# kernel, initramfs, Asahi modules and any external modules. Do not enable yet.
+#
+# Candidate 7: kernel control-flow integrity.
+# CONFIG_CFI
+# Caveat: NOT approved. Requires a supported Clang/LTO toolchain, architecture
+# support and extensive module/driver validation.
+#
+# Candidate 8: page-table checking / stricter memory checks.
+# CONFIG_PAGE_TABLE_CHECK
+# Caveat: verify ARM64 support, boot-time memory overhead and Asahi stability.
+#
+# Do not import Kicksecure's VM configuration. Preserve SELinux, IPv6, WireGuard,
+# BPF required by system services, container support, DART/IOMMU, GPU and drivers.
