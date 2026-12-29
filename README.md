@@ -36,6 +36,12 @@ The source RPM is not committed to Git. The builder retrieves it from the enable
 
 ## Builder setup
 
+Before provisioning scratch storage, run the small local source-spec audit (it extracts only three small files from the already-downloaded SRPM):
+
+    bash scripts/inspect-srpm-local.sh
+
+Review `~/asahi-kicksecure/inspect-local/SOURCE-AUDIT.txt`. Then see docs/RUNNER.md for the external SSD and containerized build process.
+
 See docs/RUNNER.md. The recommended first builder is the M1 itself using rootless Podman with the Fedora 44 AArch64 container image. Its kernel toolchain, BuildRequires, source and build tree reside on a separate ext4/XFS/Btrfs scratch filesystem, not the Mac's internal root filesystem. The 1 TB SD card is backup-only and excluded.
 
 After verifying a separate scratch disk and mounting it, use `BUILD_ROOT=/path/on/the/verified/SSD bash scripts/prepare-builder.sh`. Then run `BUILD_ROOT=/path/on/the/verified/SSD bash scripts/run-local-baseline.sh` for source audit only. Compilation requires a separate explicit opt-in: `CONFIRM_BASELINE_BUILD=YES BUILD_ROOT=/path/on/the/verified/SSD bash scripts/run-local-baseline.sh`. This compiles the unchanged baseline, not the hardened kernel. The host's DNF packages and root filesystem are not used for kernel BuildRequires.
