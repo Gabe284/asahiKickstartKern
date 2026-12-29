@@ -8,7 +8,7 @@ required=(
   README.md SECURITY.md manifests/source.env
   configs/README.md configs/observed-baseline-options.txt
   patches/README.md scripts/preflight-builder.sh scripts/prepare-builder.sh
-  scripts/build-baseline.sh scripts/validate-repository.sh
+  scripts/build-baseline.sh scripts/inspect-source-rpm.sh scripts/validate-repository.sh
   docs/HARDENING-PLAN.md docs/INSTALLATION.md docs/RECOVERY.md docs/RUNNER.md docs/SOURCE.md
   .github/workflows/validate.yml .github/workflows/build-baseline.yml
 )
