@@ -6,7 +6,7 @@ This repository is experimental and is not currently a supported kernel distribu
 
 ## Reporting
 
-For security-sensitive reports, use GitHub's private vulnerability reporting feature if enabled for this private repository. Do not open an issue containing secrets, private signing material, exploit payloads, or personal data.
+For security-sensitive reports, use GitHub's private vulnerability reporting feature if it is enabled for this public repository, or contact the maintainers through a trusted private channel. Do not open a public issue containing secrets, private signing material, exploit payloads, or personal data.
 
 ## Release policy
 
