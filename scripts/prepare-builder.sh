@@ -6,8 +6,13 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/manifests/source.env"
 
 BUILD_ROOT="${BUILD_ROOT:-/mnt/asahi-kicksecure-build}"
+BUILD_USER="${BUILD_USER:-ghrunner}"
 SOURCE_DIR="$BUILD_ROOT/source"
 mkdir -p "$SOURCE_DIR" "$BUILD_ROOT/dnf-cache"
+id "$BUILD_USER" >/dev/null 2>&1 || {
+  echo "BUILDER PREPARATION FAILED: runner account '$BUILD_USER' does not exist" >&2
+  exit 1
+}
 
 fail() { echo "BUILDER PREPARATION FAILED: $*" >&2; exit 1; }
 
@@ -85,10 +90,17 @@ actual_nevra="$(rpm -qp --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}' "$SRPM")"
 echo "Installing source RPM build dependencies. This is the only privileged build-preparation step."
 sudo dnf5 --setopt=cachedir="$BUILD_ROOT/dnf-cache" builddep --assumeyes "$SRPM"
 
+# CI runs as a dedicated unprivileged account with no sudo rights. Only the
+# dedicated build mount root and the directories created by this script are
+# reassigned; this does not recursively change unrelated files on the volume.
+sudo chown "$BUILD_USER:$BUILD_USER" "$BUILD_ROOT"
+sudo chown -R "$BUILD_USER:$BUILD_USER" "$SOURCE_DIR" "$BUILD_ROOT/dnf-cache"
+
 echo
 echo "BUILDER PREPARATION PASSED"
 echo "Build root: $BUILD_ROOT"
 echo "Source RPM: $SRPM"
 echo "SHA-256: $actual_sha"
 echo "COPR key fingerprint: $actual_fingerprint"
-echo "Next: register the GitHub runner as an unprivileged dedicated user."
+echo "Build mount ownership prepared for: $BUILD_USER"
+echo "Register the GitHub runner as '$BUILD_USER'; do not grant this account sudo rights."
