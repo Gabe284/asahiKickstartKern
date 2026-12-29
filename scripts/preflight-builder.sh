@@ -5,6 +5,8 @@ BUILD_ROOT="${BUILD_ROOT:-/mnt/asahi-kicksecure-build}"
 MIN_FREE_BYTES="${MIN_FREE_BYTES:-100000000000}"
 MIN_RAM_KIB="${MIN_RAM_KIB:-14680064}" # 14 GiB
 MIN_CPUS="${MIN_CPUS:-4}"
+MIN_SWAP_KIB="${MIN_SWAP_KIB:-0}"
+MIN_SWAP_FREE_KIB="${MIN_SWAP_FREE_KIB:-0}"
 
 fail() { echo "PREFLIGHT FAILED: $*" >&2; exit 1; }
 
@@ -18,7 +20,14 @@ cpus="$(nproc)"
 (( cpus >= MIN_CPUS )) || fail "need at least ${MIN_CPUS} CPUs; found $cpus"
 
 ram_kib="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"
-(( ram_kib >= MIN_RAM_KIB )) || fail "need at least 14 GiB RAM; found $((ram_kib / 1024 / 1024)) GiB"
+(( ram_kib >= MIN_RAM_KIB )) || fail "need at least $((MIN_RAM_KIB / 1024 / 1024)) GiB RAM; found $((ram_kib / 1024 / 1024)) GiB"
+
+if (( MIN_SWAP_KIB > 0 )); then
+  swap_total_kib="$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo)"
+  swap_free_kib="$(awk '/^SwapFree:/ {print $2}' /proc/meminfo)"
+  (( swap_total_kib >= MIN_SWAP_KIB )) || fail "need at least $((MIN_SWAP_KIB / 1024 / 1024)) GiB configured swap"
+  (( swap_free_kib >= MIN_SWAP_FREE_KIB )) || fail "need at least $((MIN_SWAP_FREE_KIB / 1024 / 1024)) GiB currently free swap"
+fi
 
 mkdir -p "$BUILD_ROOT"
 mount_target="$(findmnt -n -o TARGET --target "$BUILD_ROOT")"
@@ -50,6 +59,9 @@ echo "Architecture: $(uname -m)"
 echo "Fedora: ${VERSION_ID}"
 echo "CPUs: $cpus"
 echo "RAM: $((ram_kib / 1024 / 1024)) GiB"
+if (( MIN_SWAP_KIB > 0 )); then
+  echo "Swap total/free: $((swap_total_kib / 1024 / 1024))/$((swap_free_kib / 1024 / 1024)) GiB"
+fi
 echo "Filesystem: $fs_type ($mount_target)"
 echo "Free scratch: $((free_bytes / 1000000000)) GB at $BUILD_ROOT"
 echo "No source extraction or compilation was performed."

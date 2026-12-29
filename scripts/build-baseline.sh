@@ -46,8 +46,10 @@ actual_nevra="$(rpm -qp --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}' "$SRPM")"
 
 # This is an unchanged baseline package rebuild, NOT a hardened kernel build.
 # Build dependencies must have been prepared manually with scripts/prepare-builder.sh.
+BUILD_JOBS="${BUILD_JOBS:-4}"
+[[ "$BUILD_JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "BUILD_JOBS must be a positive integer" >&2; exit 1; }
 set -o pipefail
-rpmbuild --rebuild --target aarch64 --define "_topdir $TOPDIR" "$SRPM" \
+rpmbuild --rebuild --target aarch64 --define "_topdir $TOPDIR" --define "_smp_mflags -j$BUILD_JOBS" "$SRPM" \
   2>&1 | tee "$BUILD_ROOT/baseline-rpmbuild.log"
 
 find "$TOPDIR/RPMS" -type f -name '*.rpm' -exec cp -t "$OUTPUT_DIR" {} +
