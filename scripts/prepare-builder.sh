@@ -15,7 +15,7 @@ export MIN_SWAP_KIB="${MIN_SWAP_KIB:-8388608}"
 export MIN_SWAP_FREE_KIB="${MIN_SWAP_FREE_KIB:-4194304}"
 export MIN_AVAILABLE_KIB="${MIN_AVAILABLE_KIB:-524288}"
 
-"$ROOT/scripts/preflight-builder.sh"
+bash "$ROOT/scripts/preflight-builder.sh"
 
 echo "Pulling Fedora 44 ARM64 build container onto dedicated scratch storage..."
 podman --root "$PODMAN_ROOT" --runroot "$PODMAN_RUNROOT" pull --arch arm64 "$PODMAN_IMAGE"
