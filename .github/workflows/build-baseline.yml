@@ -33,11 +33,14 @@ jobs:
         env:
           CONFIRM_BASELINE_BUILD: YES
         run: bash scripts/build-baseline.sh
-      - name: Upload baseline RPMs (not a hardened release)
+      - name: Upload small baseline report (RPMs stay on builder)
         if: ${{ inputs.run_build }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: asahi-7.3.9-400-baseline-rpms
-          path: /mnt/asahi-kicksecure-build/artifacts/*
+          name: asahi-7.3.9-400-baseline-report
+          path: |
+            /mnt/asahi-kicksecure-build/artifacts/BUILD-METADATA.txt
+            /mnt/asahi-kicksecure-build/artifacts/RPM-INVENTORY.tsv
+            /mnt/asahi-kicksecure-build/artifacts/SHA256SUMS
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7

@@ -67,9 +67,21 @@ Runner kernel: $(uname -r)
 Build timestamp UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOF
 
+{
+  printf 'NEVRA\tSIZE_BYTES\tSHA256\n'
+  while IFS= read -r -d '' rpm_file; do
+    nevra="$(rpm -qp --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}' "$rpm_file")"
+    size="$(stat -c '%s' "$rpm_file")"
+    digest="$(sha256sum "$rpm_file" | awk '{print $1}')"
+    printf '%s\t%s\t%s\n' "$nevra" "$size" "$digest"
+  done < <(find "$OUTPUT_DIR" -maxdepth 1 -type f -name '*.rpm' -print0 | sort -z)
+} > "$OUTPUT_DIR/RPM-INVENTORY.tsv"
+
 (
   cd "$OUTPUT_DIR"
-  sha256sum ./*.rpm BUILD-METADATA.txt > SHA256SUMS
+  sha256sum ./*.rpm BUILD-METADATA.txt RPM-INVENTORY.tsv > SHA256SUMS
 )
 
-echo "Baseline RPM build completed. Do not install or publish these packages as a hardened release."
+echo "Baseline RPM build completed. RPMs remain on the builder at $OUTPUT_DIR."
+echo "The workflow uploads only small inventory/metadata files; no kernel RPMs are published."
+echo "Do not install or publish these packages as a hardened release."
