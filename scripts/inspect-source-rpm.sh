@@ -31,7 +31,7 @@ actual_nevra="$(rpm -qp --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}' "$SRPM")"
 
 mkdir -p "$AUDIT_DIR"
 cd "$AUDIT_DIR"
-rm -f kernel.spec Patchlist.changelog kernel-aarch64-16k-fedora.config kernel.preprocessed.spec
+rm -f kernel.spec Patchlist.changelog kernel-aarch64-16k-fedora.config kernel.preprocessed.spec rpmspec-errors.txt
 rpm2cpio "$SRPM" | cpio -idm --quiet --no-absolute-filenames \
   kernel.spec Patchlist.changelog kernel-aarch64-16k-fedora.config
 
@@ -63,6 +63,8 @@ rpm2cpio "$SRPM" | cpio -idm --quiet --no-absolute-filenames \
 } > SOURCE-AUDIT.txt
 
 if command -v rpmspec >/dev/null 2>&1; then
+  : > kernel.preprocessed.spec
+  : > rpmspec-errors.txt
   rpmspec -P kernel.spec > kernel.preprocessed.spec 2> rpmspec-errors.txt || {
     echo "rpmspec preprocessing failed; retaining error log for manual spec review." >> SOURCE-AUDIT.txt
     cat rpmspec-errors.txt >> SOURCE-AUDIT.txt
