@@ -1,91 +1,95 @@
-# ARM64 Fedora builder and GitHub Actions runner
+# Native M1 and remote ARM64 builder setup
 
-The workflows build only on a dedicated Fedora 44 AArch64 machine. Standard private GitHub-hosted ARM64 runners are too small for this kernel RPM build.
+The preferred first build is native AArch64 on the user's Fedora Asahi M1 Mac mini, using rootless Podman and the Fedora 44 container image. This keeps the host's RPM BuildRequires and compiler environment out of the nearly-full internal Fedora root filesystem.
 
-## Common storage requirement
+## Strict storage exclusions
 
-Both profiles require:
+- The 1 TB USB SD-card device with stable ID `usb-Generic_STORAGE_DEVICE-0:0` is for backups only. Never format, repartition, write-test, mount as build storage, or repurpose it.
+- Do not resize the Apple internal container, Fedora partition, EFI, /boot or RecoveryOS partitions.
+- Do not use the internal root filesystem as build storage.
+- Use a separate, verified SSD with ext4, XFS or Btrfs and at least 100 GB free. The observed 500 GB WD SSD is only a candidate until its identity, filesystem, UUID, SMART health and current contents are inspected.
 
-- Fedora 44, AArch64;
-- a separate filesystem mounted exactly at /mnt/asahi-kicksecure-build;
-- filesystem type ext4, XFS or Btrfs;
-- at least 100,000,000,000 bytes free (100 GB);
-- the runner account owns or can write to the mount.
+## 1. Inspect the candidate SSD without writing
 
-A 150 GB or larger scratch volume is recommended. The runner's source/RPM tree must stay on this volume, not on the Mac mini's internal root filesystem.
+Update the repository and run the read-only inspection helper:
 
-**Backup storage exclusion:** the user's 1 TB USB SD-card device is exclusively for backups. Never format, repartition, write-test, mount as build storage or repurpose it. Do not resize the Apple container, Fedora partition, EFI, /boot or RecoveryOS partitions either.
+    cd ~/asahiKickstartKern
+    git pull --ff-only
+    bash scripts/inspect-storage-readonly.sh
 
-## Builder profiles
+The helper inventories /dev/sda only. It does not mount, fsck, format, repartition or write-test it. The backup SD card is not queried by the detailed device-inspection loop.
 
-### standard
+Review the model, serial, transport, partition table, filesystem, mountpoint, SMART data and recent I/O errors. Do not use the WD SSD if it shows I/O errors, disconnects or failing health indicators. Do not assume /dev/sda will remain the same device name.
 
-For a remote or dedicated ARM64 builder:
+## 2. Mount an existing suitable Linux filesystem without formatting
 
-- at least 4 vCPUs;
-- at least 14 GiB physical RAM;
-- 4 build jobs.
+If the WD SSD already contains a healthy ext4/XFS/Btrfs filesystem with sufficient free space, it can be mounted without reformatting. Use its verified filesystem UUID; do not guess the device path.
 
-### m1-lowram (experimental)
+Example after verifying the UUID and existing filesystem:
 
-For the user's native M1 Mac mini only, and only if a separate healthy scratch SSD is available:
+    sudo mkdir -p /mnt/wd-build-ssd
+    sudo mount UUID=<verified-filesystem-uuid> /mnt/wd-build-ssd
+    mkdir -p /mnt/wd-build-ssd/asahi-kicksecure-build
 
-- at least 2 CPUs;
-- at least 7 GiB physical RAM;
-- at least 8 GiB configured swap, with at least 4 GiB free swap at preflight;
-- at least 100 GB free on the separate build filesystem;
-- kernel RPM compilation throttled to one parallel job.
+Do not run mkfs, parted, fdisk, wipefs, f3write, fsck with repair, or any destructive command on the backup SD card. Do not format the WD SSD just to satisfy this workflow. If it is exFAT or another unsupported filesystem, stop and decide separately how to provide a Linux build volume.
 
-This profile is deliberately slow and is not a guarantee that the Fedora kernel spec will never hit memory pressure. The M1 Mac's 8 GB RAM and swap may still be insufficient for some debug/link stages. Stop if the system begins thrashing or reports OOM errors; do not increase parallelism to work around it. The M1 profile does not authorize using the 1 TB backup SD card.
+## 3. Run the M1 preflight
 
-## Configure Fedora 44
+Set BUILD_ROOT to the new build directory on the mounted WD filesystem. The preflight verifies:
 
-Enable the official Asahi kernel COPR using DNF5:
+- Fedora 44 and AArch64;
+- at least 2 CPU cores;
+- at least 7 GiB RAM and 512 MiB currently available;
+- at least 8 GiB configured swap and 4 GiB currently free;
+- at least 100 GB free on a filesystem separate from the internal root disk;
+- ext4, XFS or Btrfs;
+- rootless Podman storage is located on that build filesystem;
+- the build filesystem is not on the stable backup-card device.
 
-    sudo dnf5 install --assumeyes dnf5-plugins
-    sudo dnf5 copr enable @asahi/kernel
+Run:
 
-Leave GPG checking enabled. The builder preparation script locates the gpgkey configured for the exact COPR repo, verifies its fingerprint against the pinned expected fingerprint, imports that public key, downloads the source RPM, verifies SHA-256/signature/NEVRA and installs the source RPM BuildRequires.
+    BUILD_ROOT=/mnt/wd-build-ssd/asahi-kicksecure-build bash scripts/preflight-builder.sh
 
-Do not guess a block-device path or format a disk. Run `bash scripts/inspect-storage-readonly.sh` to inventory `/dev/sda` and `/dev/sdb` without writing to them. Verify any dedicated scratch SSD by model, serial, filesystem UUID, mountpoint and health before preparing it. `/dev/sdb` is the 1 TB backup-only card and is excluded regardless of its free space.
+It is safe to run repeatedly. It creates only the project build directory and Podman storage directories on the selected build filesystem after verifying the mount and device ancestry. It does not install host packages or compile.
 
-Create a dedicated unprivileged OS account for the Actions runner. It must NOT be a member of wheel and must NOT have sudo rights:
+## 4. Pull the container image
 
-    sudo useradd --create-home --shell /bin/bash ghrunner
+Run as your normal unprivileged admin account:
 
-Check out this private repository as your normal administrative account, then run the preparation script from that checkout:
+    BUILD_ROOT=/mnt/wd-build-ssd/asahi-kicksecure-build bash scripts/prepare-builder.sh
 
-    git clone https://github.com/Gabe284/asahiKickstartKern.git
-    cd asahiKickstartKern
-    BUILD_USER=ghrunner bash scripts/prepare-builder.sh
+This downloads Fedora 44 ARM64 into rootless Podman storage on the WD SSD. Compiler packages and source RPM BuildRequires are installed later inside the container. No host DNF transaction or passwordless sudo is needed.
 
-The script uses your administrator's sudo rights only for system package/key preparation. It then assigns the dedicated build mount root, source RPM directory and DNF cache to ghrunner. It does not recursively change ownership of unrelated files on the build volume. The GitHub Actions service runs as ghrunner without sudo rights.
+## 5. Start with source audit, not compilation
 
-The scratch filesystem must already be mounted at /mnt/asahi-kicksecure-build before running this. The script uses that volume for DNF cache and source RPM files, but Fedora BuildRequires still install into the operating system. Review the DNF transaction and ensure the builder's OS root has sufficient free space before accepting dependency installation.
+The safe first run extracts the exact source RPM and reports the kernel spec, patch directives, package flavors and 16 KB config:
 
-The manual source-audit step runs before any baseline compilation in the workflow. It extracts only the spec, patch changelog and 16 KB configuration from the verified SRPM. Review the generated SOURCE-AUDIT.txt and preprocessed spec before enabling the baseline compilation.
+    BUILD_ROOT=/mnt/wd-build-ssd/asahi-kicksecure-build bash scripts/run-local-baseline.sh
 
-This manual setup uses sudo for package installation, RPM key import and BuildRequires. The GitHub Actions runner itself runs unprivileged and does not have passwordless sudo.
+Review:
 
-## Register the self-hosted runner
+    /mnt/wd-build-ssd/asahi-kicksecure-build/source-audit/SOURCE-AUDIT.txt
 
-Use a dedicated, unprivileged OS account (for example, ghrunner). Do not run the GitHub Actions runner as root.
+This audit validates the pinned source RPM SHA-256, RPM signature and expected COPR key fingerprint before extracting the payload. It does not compile or install a kernel.
 
-1. Open this private repository's Settings → Actions → Runners → New self-hosted runner.
-2. Select Linux and ARM64. Use the current commands and short-lived registration token shown by GitHub; never commit or share the token.
-3. Add the custom label fedora-44-kernel-builder. GitHub also adds self-hosted, linux and ARM64.
-4. Put the runner work directory on the dedicated scratch volume where practical.
-5. Configure and start the runner as a systemd service using the generated svc.sh instructions.
+## 6. Compile the unchanged baseline only after reviewing the audit
 
-Both workflows target this private runner. Validation runs only on pushes to main or manual dispatch; it does not execute untrusted pull-request code. The baseline build is manual-only.
+The baseline is not a hardened kernel. If the source audit proves that the spec selects the correct Fedora 44 16 KB Asahi packages and the build inputs look correct, opt in explicitly:
 
-## Validate, then build
+    CONFIRM_BASELINE_BUILD=YES BUILD_ROOT=/mnt/wd-build-ssd/asahi-kicksecure-build bash scripts/run-local-baseline.sh
 
-1. After registering the runner, confirm the push-triggered Validate repository workflow passes.
-2. Open Actions → ARM64 baseline build → Run workflow.
-3. First run with run_build unchecked. Confirm preflight passes.
-4. Then run with run_build checked and select the appropriate builder_profile.
+The M1 profile compiles with one job. The build can be slow and may use substantial swap. Watch memory pressure and temperature. Stop if the system starts thrashing, reports OOM errors, or the external SSD disconnects. A failed build can be retried; its log and work tree remain on the scratch SSD.
 
-The m1-lowram profile should be selected only after the separate scratch SSD is proven healthy and mounted at /mnt/asahi-kicksecure-build. The standard profile requires the larger memory/CPU allocation.
+RPM packages and logs stay on the scratch SSD under `artifacts/` and `logs/`. Nothing is installed, no boot entry is selected, and the original Fedora kernels remain untouched.
 
-The baseline workflow uploads only a small inventory/metadata report. RPM files remain on the builder at /mnt/asahi-kicksecure-build/artifacts. This baseline is not a hardened release and must not be installed.
+## 7. Optional GitHub Actions runner
+
+A self-hosted runner is optional for the local build. To use the workflow, register a repository-level Linux ARM64 runner with the custom label `fedora-44-kernel-builder` and the standard labels `self-hosted`, `linux` and `ARM64`. The runner must execute as an unprivileged account that can use rootless Podman and write to the scratch build directory.
+
+The workflow routes jobs using all specified labels. GitHub documents that self-hosted jobs require a runner matching every label; jobs remain queued when no matching runner is online. Keep the runner dedicated to this private repository and do not allow untrusted pull requests to execute on it.
+
+## Remote builder profile
+
+A dedicated Fedora 44 AArch64 machine can use the `standard` profile with at least 4 vCPUs, 14 GiB RAM and 100 GB separate scratch storage. The M1 profile uses 2 CPUs minimum, 7 GiB RAM, 8 GiB configured swap, 4 GiB free swap and one build job.
+
+Standard private GitHub-hosted ARM64 runners provide only 2 CPUs, 8 GB RAM and 14 GB SSD, so they are not suitable for this full kernel build.

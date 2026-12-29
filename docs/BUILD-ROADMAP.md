@@ -9,7 +9,7 @@
 
 ## Gate 1 — Builder readiness
 
-- [ ] Dedicated Fedora 44 AArch64 machine provisioned.
+- [ ] Verified separate scratch SSD available; native M1 Fedora 44 Podman builder provisioned (remote ARM64 remains an alternative).
 - [ ] Dedicated ext4/XFS/Btrfs scratch filesystem mounted at /mnt/asahi-kicksecure-build.
 - [ ] Source signature and fingerprint independently verified.
 - [ ] RPM BuildRequires installed.

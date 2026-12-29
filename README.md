@@ -36,9 +36,9 @@ The source RPM is not committed to Git. The builder retrieves it from the enable
 
 ## Builder setup
 
-See docs/RUNNER.md. The dedicated Fedora 44 AArch64 runner needs at least 4 vCPUs, 14 GiB RAM and 100 GB free on a separate ext4/XFS/Btrfs scratch filesystem mounted at /mnt/asahi-kicksecure-build.
+See docs/RUNNER.md. The recommended first builder is the M1 itself using rootless Podman with the Fedora 44 AArch64 container image. Its kernel toolchain, BuildRequires, source and build tree reside on a separate ext4/XFS/Btrfs scratch filesystem, not the Mac's internal root filesystem. The 1 TB SD card is backup-only and excluded.
 
-Run scripts/prepare-builder.sh manually as an administrator before registering the runner. It validates the pinned SRPM and installs its BuildRequires. The GitHub runner itself runs unprivileged and does not use passwordless sudo.
+After verifying a separate scratch disk and mounting it, use `BUILD_ROOT=/path/on/the/verified/SSD bash scripts/prepare-builder.sh`. Then run `BUILD_ROOT=/path/on/the/verified/SSD bash scripts/run-local-baseline.sh` for source audit only. Compilation requires a separate explicit opt-in: `CONFIRM_BASELINE_BUILD=YES BUILD_ROOT=/path/on/the/verified/SSD bash scripts/run-local-baseline.sh`. This compiles the unchanged baseline, not the hardened kernel. The host's DNF packages and root filesystem are not used for kernel BuildRequires.
 
 Both validation and baseline-build workflows target the dedicated self-hosted runner. The baseline build is manual-only. No pull-request workflow is allowed to execute on this self-hosted runner.
 

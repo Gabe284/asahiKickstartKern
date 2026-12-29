@@ -20,7 +20,7 @@ on:
         options:
           - standard
           - m1-lowram
-        default: standard
+        default: m1-lowram
 
 permissions:
   contents: read
@@ -37,6 +37,7 @@ jobs:
     env:
       BUILD_ROOT: /mnt/asahi-kicksecure-build
       MIN_FREE_BYTES: "100000000000"
+      MIN_AVAILABLE_KIB: "524288"
       MIN_RAM_KIB: ${{ inputs.builder_profile == 'm1-lowram' && '7340032' || '14680064' }}
       MIN_CPUS: ${{ inputs.builder_profile == 'm1-lowram' && '2' || '4' }}
       MIN_SWAP_KIB: ${{ inputs.builder_profile == 'm1-lowram' && '8388608' || '0' }}
@@ -45,7 +46,7 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Check runner resources and prerequisites
+      - name: Check builder and scratch volume
         run: bash scripts/preflight-builder.sh
       - name: Audit pinned Fedora Asahi source RPM
         if: ${{ inputs.run_source_audit }}
