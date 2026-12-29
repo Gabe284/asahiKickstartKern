@@ -1,6 +1,6 @@
 # Asahi Kicksecure Kernel
 
-Private project to build and validate a hardened Fedora Asahi kernel for Apple M1-class ARM64 systems.
+Public project to build and validate a hardened Fedora Asahi kernel for Apple M1-class ARM64 systems.
 
 > **Status: scaffold and builder preparation.** No custom hardened kernel has been compiled or released. The current baseline job is explicitly an unchanged Fedora Asahi source RPM rebuild for packaging/toolchain validation. It is not a hardened release.
 
@@ -46,7 +46,7 @@ See docs/RUNNER.md. The recommended first builder is the M1 itself using rootles
 
 After verifying a separate scratch disk and mounting it, use `BUILD_ROOT=/path/on/the/verified/SSD bash scripts/prepare-builder.sh`. Then run `BUILD_ROOT=/path/on/the/verified/SSD bash scripts/run-local-baseline.sh` for source audit only. Compilation requires a separate explicit opt-in: `CONFIRM_BASELINE_BUILD=YES BUILD_ROOT=/path/on/the/verified/SSD bash scripts/run-local-baseline.sh`. This compiles the unchanged baseline, not the hardened kernel. The host's DNF packages and root filesystem are not used for kernel BuildRequires.
 
-Both validation and baseline-build workflows target the dedicated self-hosted runner. The baseline build is manual-only. No pull-request workflow is allowed to execute on this self-hosted runner.
+Both validation and baseline-build workflows target the dedicated self-hosted runner. The scratch SSD also retains Podman image layers, DNF metadata/downloads and the verified source RPM between runs; ccache is intentionally deferred until the exact kernel.spec compiler integration is validated. The baseline build is manual-only. No pull-request workflow is allowed to execute on this self-hosted runner.
 
 ## Current hardening baseline
 
