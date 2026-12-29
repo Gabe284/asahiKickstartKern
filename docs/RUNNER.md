@@ -49,11 +49,16 @@ Leave GPG checking enabled. The builder preparation script locates the gpgkey co
 
 Do not guess a block-device path or format a disk. Verify any dedicated scratch SSD by model, serial, filesystem UUID, mountpoint and health before preparing it.
 
-Clone this repository and run the one-time preparation script as an ordinary user:
+Create or select a dedicated unprivileged OS account (for example, ghrunner), and use that SAME account for both preparation and the GitHub Actions runner service. Do not run preparation as admin and then run Actions as a different user, or the build filesystem may have incorrect ownership.
 
+    sudo useradd --create-home --shell /bin/bash ghrunner
+    sudo install -d -o ghrunner -g ghrunner /mnt/asahi-kicksecure-build
+    sudo -iu ghrunner
     git clone https://github.com/Gabe284/asahiKickstartKern.git
     cd asahiKickstartKern
     bash scripts/prepare-builder.sh
+
+The scratch filesystem must already be mounted at /mnt/asahi-kicksecure-build before running this. The script uses that volume for DNF cache and source RPM files, but Fedora BuildRequires still install into the operating system. Review the DNF transaction and ensure the builder's OS root has sufficient free space before accepting dependency installation.
 
 The manual source-audit step runs before any baseline compilation in the workflow. It extracts only the spec, patch changelog and 16 KB configuration from the verified SRPM. Review the generated SOURCE-AUDIT.txt and preprocessed spec before enabling the baseline compilation.
 
