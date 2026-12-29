@@ -67,8 +67,11 @@ echo "Verified COPR public-key fingerprint: $actual_fingerprint"
 
 echo
 echo "========== DOWNLOAD PINNED FEDORA ASAHI SRPM =========="
-dnf5 --setopt=cachedir="$DNF_CACHE" download --source --destdir "$SOURCE_DIR" "$SOURCE_PACKAGE_SPEC"
 SRPM="$SOURCE_DIR/$SOURCE_RPM_FILENAME"
+if [[ ! -s "$SRPM" ]]; then
+  echo "No staged source RPM found; retrieving the pinned SRPM from COPR..."
+  dnf5 --setopt=cachedir="$DNF_CACHE" download --source --destdir "$SOURCE_DIR" "$SOURCE_PACKAGE_SPEC"
+fi
 [[ -s "$SRPM" ]] || { echo "Expected SRPM missing: $SRPM" >&2; exit 1; }
 
 actual_sha="$(sha256sum "$SRPM" | awk '{print $1}')"
