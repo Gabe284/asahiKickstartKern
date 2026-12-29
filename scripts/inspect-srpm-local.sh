@@ -41,8 +41,10 @@ actual_nevra="$(rpm -qp --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}' "$SRPM")"
 mkdir -p "$INSPECT_DIR"
 cd "$INSPECT_DIR"
 rm -f kernel.spec Patchlist.changelog kernel-aarch64-16k-fedora.config   kernel.preprocessed.spec rpmspec-errors.txt SOURCE-AUDIT.txt
+# RPM source payload members are stored with a leading "./". Match those
+# exact archive names; bare basenames silently fail with GNU cpio.
 rpm2cpio "$SRPM" | cpio -idm --quiet --no-absolute-filenames \
-  kernel.spec Patchlist.changelog kernel-aarch64-16k-fedora.config
+  './kernel.spec' './Patchlist.changelog' './kernel-aarch64-16k-fedora.config'
 
 [[ -s kernel.spec ]] || fail "kernel.spec was not extracted"
 [[ -s kernel-aarch64-16k-fedora.config ]] || fail "16 KB ARM64 config was not extracted"
