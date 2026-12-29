@@ -29,6 +29,7 @@ set -o pipefail
 podman --root "$PODMAN_ROOT" --runroot "$PODMAN_RUNROOT" run --rm --arch arm64 \
   --security-opt label=disable \
   --volume "$BUILD_ROOT:/work:rw" \
+  --env COPR_REPO_ID="$COPR_REPO_ID" \
   --env SOURCE_PACKAGE_SPEC="$SOURCE_PACKAGE_SPEC" \
   --env SOURCE_RPM_FILENAME="$SOURCE_RPM_FILENAME" \
   --env SOURCE_RPM_SHA256="$SOURCE_RPM_SHA256" \
