@@ -8,6 +8,8 @@ The connector does not expose the underlying GitHub startup failure message, so 
 
 ## Current routing decision
 
+The latest validation run is still queued, with no runner job logs or steps. The dedicated self-hosted runner has not yet picked up the job. A runner must be registered, online, and carry every requested label before GitHub can schedule it; see the runner setup below and the official GitHub documentation.
+
 Both validation and build workflows now target the dedicated self-hosted Fedora 44 ARM64 runner. This avoids private GitHub-hosted runner compute usage and keeps build execution on a controlled machine.
 
 The validation workflow intentionally does not run on pull requests because the self-hosted runner must never execute untrusted fork code. It runs only on pushes to main and manual dispatches. Repository Actions permissions are read-only.
