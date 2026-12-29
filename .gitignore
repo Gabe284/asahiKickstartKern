@@ -1,0 +1,24 @@
+# Kernel source and generated build outputs
+*.src.rpm
+*.rpm
+*.tar
+*.tar.*
+*.xz
+*.zst
+/build/
+/rpmbuild/
+/out/
+/artifacts/
+*.log
+
+# Private signing material
+*.pem
+*.key
+*.p12
+*.pfx
+*.gpg
+*.asc
+
+# Local environment
+.env.local
+.runner/
