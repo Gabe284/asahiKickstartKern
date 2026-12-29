@@ -14,6 +14,11 @@ TOPDIR=/work/rpmbuild
 OUTPUT_DIR=/work/artifacts
 mkdir -p "$DNF_CACHE" "$SOURCE_DIR" "$AUDIT_DIR" "$OUTPUT_DIR"
 
+echo "========== PERSISTENT BUILD CACHE =========="
+echo "DNF cache: $DNF_CACHE (mounted from persistent scratch storage)"
+mkdir -p "$DNF_CACHE"
+du -sh "$DNF_CACHE" "$SOURCE_DIR" 2>/dev/null || true
+
 echo "========== CONTAINER BUILD ENVIRONMENT =========="
 [[ "$(uname -m)" == "aarch64" ]] || {
   echo "Fedora container architecture is not aarch64: $(uname -m)" >&2
@@ -21,13 +26,13 @@ echo "========== CONTAINER BUILD ENVIRONMENT =========="
 }
 cat /etc/fedora-release
 
-dnf5 --setopt=cachedir="$DNF_CACHE" --assumeyes install \
+dnf5 --setopt=cachedir="$DNF_CACHE" --setopt=keepcache=True --setopt=metadata_expire=6h --assumeyes install \
   dnf5-plugins rpm-build rpmdevtools cpio gcc make git findutils xz tar \
   python3 util-linux coreutils gnupg2 curl
 
 echo
 echo "========== ENABLE ASAHI KERNEL COPR =========="
-dnf5 --setopt=cachedir="$DNF_CACHE" --assumeyes copr enable @asahi/kernel
+dnf5 --setopt=cachedir="$DNF_CACHE" --setopt=keepcache=True --setopt=metadata_expire=6h --assumeyes copr enable @asahi/kernel
 
 repo_file="$(grep -RlF "[$COPR_REPO_ID]" /etc/yum.repos.d /etc/dnf/repos.d 2>/dev/null | head -n 1 || true)"
 [[ -n "$repo_file" ]] || {
@@ -70,7 +75,7 @@ echo "========== DOWNLOAD PINNED FEDORA ASAHI SRPM =========="
 SRPM="$SOURCE_DIR/$SOURCE_RPM_FILENAME"
 if [[ ! -s "$SRPM" ]]; then
   echo "No staged source RPM found; retrieving the pinned SRPM from COPR..."
-  dnf5 --setopt=cachedir="$DNF_CACHE" download --source --destdir "$SOURCE_DIR" "$SOURCE_PACKAGE_SPEC"
+  dnf5 --setopt=cachedir="$DNF_CACHE" --setopt=keepcache=True --setopt=metadata_expire=6h download --source --destdir "$SOURCE_DIR" "$SOURCE_PACKAGE_SPEC"
 fi
 [[ -s "$SRPM" ]] || { echo "Expected SRPM missing: $SRPM" >&2; exit 1; }
 
@@ -167,7 +172,7 @@ echo "Full source RPM payload: $AUDIT_DIR"
 if [[ "$RUN_BUILD" == "YES" ]]; then
   echo
   echo "========== INSTALL RPM BUILD REQUIRES IN CONTAINER =========="
-  dnf5 --setopt=cachedir="$DNF_CACHE" builddep --assumeyes "$SRPM"
+  dnf5 --setopt=cachedir="$DNF_CACHE" --setopt=keepcache=True --setopt=metadata_expire=6h builddep --assumeyes "$SRPM"
 
   mkdir -p "$TOPDIR/BUILD" "$TOPDIR/BUILDROOT" "$TOPDIR/RPMS" \
     "$TOPDIR/SOURCES" "$TOPDIR/SPECS" "$TOPDIR/SRPMS"
